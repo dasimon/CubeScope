@@ -19,7 +19,7 @@
     "primeicons": "^8.0.2",
     "primevue": "^4.5.5",
     "vue": "^3.5.44",
-    "vue-i18n": "^11.4.16"
+    "vue-i18n": "^11.4.22"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
