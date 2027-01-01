@@ -229,9 +229,12 @@ is enough), Extended Events viewer (perfmon first), cross impact analysis
   handler also throws (`stopDrag` of an absent service). Hence `e.stopPropagation()` in our
   `dragstart` and `@dragend.stop` on the draggable span. The explorer → editor drag had never
   worked in the real app since it was added (2026-09-11) — found by the owner on 2026-10-26.
-- **Drop into Monaco**: Monaco's `dropIntoEditor` contribution (imported in `monaco-core.ts`)
-  already inserts dropped `text/plain` at the release point and marks the event handled; a
-  host-level `drop` handler must skip `e.defaultPrevented`, otherwise the text comes in twice.
+- **Drop into Monaco**: `EditorPanel.vue` is the only drop handler; Monaco's
+  `dropIntoEditorContribution` is deliberately **not** imported in `monaco-core.ts` — keep it out
+  when resyncing the list. Observed on 0.57 and 0.58 (2027-01-01): it inserts asynchronously and
+  does not mark the event handled in time, so a `defaultPrevented` check does not see it; the name
+  came in twice, the second time with a literal `$0`, and Ctrl+Z undid only half. Do not use
+  `dropIntoEditor: { enabled: false }` instead: it is expected to remove the drop indicator too.
 - **E2E drag and drop**: Playwright's real `dragTo` DOES drive HTML5 drag-and-drop in Chromium.
   ⚠️ Lesson (2026-10-26): when it fired `dragstart` and nothing else, that was this app's bug
   (the drag was cancelled), NOT a harness limitation — synthetic `DragEvent`s dispatched on the

@@ -17,7 +17,8 @@ import 'monaco-editor/editor/browser/widget/diffEditor/diffEditor.contribution'
 import 'monaco-editor/editor/contrib/diffEditorBreadcrumbs/browser/contribution'
 import 'monaco-editor/editor/contrib/dnd/browser/dnd'
 import 'monaco-editor/editor/contrib/documentSymbols/browser/documentSymbols'
-import 'monaco-editor/editor/contrib/dropOrPasteInto/browser/dropIntoEditorContribution'
+// Left out on purpose: dropOrPasteInto/browser/dropIntoEditorContribution. EditorPanel.vue handles
+// the drop itself; with both, the text comes in twice, the second time with a stray "$0".
 import 'monaco-editor/features/find/register'
 import 'monaco-editor/editor/contrib/floatingMenu/browser/floatingMenu.contribution'
 import 'monaco-editor/editor/contrib/folding/browser/folding'
