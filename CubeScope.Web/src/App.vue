@@ -3,7 +3,7 @@
 // status bar, connection dialog.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { DockviewVue, type DockviewApi, type DockviewReadyEvent, type VueComponent } from 'dockview-vue'
+import { DockviewVue, themeDark, type DockviewApi, type DockviewReadyEvent, type VueComponent } from 'dockview-vue'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
 import InputNumber from 'primevue/inputnumber'
@@ -12,6 +12,7 @@ import ConfirmDialog from 'primevue/confirmdialog'
 import Menu from 'primevue/menu'
 import Message from 'primevue/message'
 import Toast from 'primevue/toast'
+import { usePrimeVue } from 'primevue/config'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { api } from './api'
@@ -43,6 +44,25 @@ import { age, nowUtc } from './processing'
 const { t, locale } = useI18n()
 const toast = useToast()
 const confirm = useConfirm()
+
+// PrimeVue's own strings (empty lists, aria labels) are English by default: the ones this app
+// can show follow the language.
+const PRIME_LOCALE = {
+  fr: {
+    emptyMessage: 'Aucun élément',
+    emptyFilterMessage: 'Aucun résultat',
+    emptySearchMessage: 'Aucun résultat',
+    emptySelectionMessage: 'Aucun élément choisi',
+  },
+  en: {
+    emptyMessage: 'No items',
+    emptyFilterMessage: 'No results',
+    emptySearchMessage: 'No results',
+    emptySelectionMessage: 'Nothing selected',
+  },
+}
+const primevue = usePrimeVue()
+watch(locale, (l) => Object.assign(primevue.config.locale ?? {}, PRIME_LOCALE[l as Locale]), { immediate: true })
 
 function errorToast(e: unknown) {
   toast.add({ severity: 'error', summary: t('toast.error'), detail: e instanceof Error ? e.message : String(e), life: 6000 })
@@ -335,7 +355,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </button>
         <button type="button" class="target-seg" :title="t('connect.title')" @click="store.showConnect = true">
           <i :class="store.connected ? 'pi pi-server' : 'pi pi-link'" />
-          {{ store.connected ? store.server : t('toolbar.connecting') }}
+          {{ store.connected ? store.server : store.connecting ? t('toolbar.connecting') : t('connect.connect') }}
         </button>
         <Select
           v-if="store.connected"
@@ -423,19 +443,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     </header>
 
     <!-- Wrapper required: DockviewVue is multi-root (portals), scoped CSS does not
-         reach it — dimensions are passed as inline style. -->
+         reach it — dimensions are passed as inline style. The theme goes through the prop:
+         dockview puts it on an inner element (abyss by default), which hides a class set here. -->
     <div class="dock-host">
       <DockviewVue
-        class="dockview-theme-dark"
         style="width: 100%; height: 100%"
+        :theme="themeDark"
         :components="panelComponents"
         @ready="onReady"
       />
     </div>
 
     <footer class="statusbar">
-      <span v-if="store.connected" class="mono">{{ store.server }} · {{ store.catalog ?? '—' }}</span>
-      <span v-else>{{ t('status.notConnected') }}</span>
+      <span v-if="!store.connected">{{ t('status.notConnected') }}</span>
       <button
         v-if="processingParts.length"
         type="button"
@@ -458,7 +478,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         {{ t('update.pill', { version: update.view.status.available.version }) }}
       </button>
       <template v-if="store.result">
-        <span>{{ t('status.cells', { cells: store.result.cellCount, axes: store.result.axesCount }) }}</span>
+        <span>{{ t('status.cells', { n: store.result.cellCount }) }}</span>
         <span class="status-duration mono">{{ store.result.durationMs }} ms</span>
       </template>
     </footer>
@@ -530,6 +550,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   gap: 2px;
 }
 
+/* The toolbar keeps its controls whole; on a narrow window the captions go first, and the
+   capsule is the only thing that may shrink. */
+.toolbar > * {
+  flex-shrink: 0;
+}
+.toolbar > .target {
+  flex-shrink: 1;
+  min-width: 0;
+}
+@media (max-width: 1180px) {
+  .toolbar .drill-label,
+  .toolbar .run-btn kbd {
+    display: none;
+  }
+}
+
 /* Target capsule: environment tag › server › catalog › cube. Amber all over when the
    target counts as production. */
 .target {
@@ -589,6 +625,10 @@ button.target-seg:hover,
   color: var(--scope-text-3);
 }
 .target-cube {
+  display: block;
+  line-height: 26px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 560;
 }
 .target :deep(.target-select.p-select) {
@@ -701,16 +741,19 @@ button.target-seg:hover,
   content: '·';
   margin: 0 5px;
 }
+/* The pill takes the tint of the worst problem; each part keeps its own colour, and the
+   age of the last processing stays plain text: it is a fact, not an error. */
 .status-processing.status-warn {
   background: var(--scope-prod-dim);
-  color: var(--scope-prod);
 }
 .status-processing.status-danger {
   background: var(--scope-danger-dim);
-  color: var(--scope-danger);
 }
-.status-processing.status-danger .status-warn {
+.status-processing span.status-warn {
   color: var(--scope-prod);
+}
+.status-processing span.status-danger {
+  color: var(--scope-danger);
 }
 .status-processing:hover,
 .status-processing:focus-visible {

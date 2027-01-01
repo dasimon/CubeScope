@@ -76,6 +76,58 @@ kbd {
   color: var(--scope-text-2);
 }
 
+pre,
+code {
+  font-family: var(--font-mono);
+}
+
+/* Keyboard focus on hand-written controls (PrimeVue draws its own). */
+button:not(.p-component):focus-visible,
+[tabindex]:not(.p-component):focus-visible {
+  outline: 1px solid var(--scope-face-top);
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+  /* A spinner that stops reads as a freeze: progress keeps moving. */
+  .pi-spin,
+  .p-progressspinner *,
+  .p-progressspinner-spin {
+    animation-duration: 2s !important;
+  }
+}
+
+/* ---------- table columns (DataTable and TreeTable) ---------- */
+/* Numbers: right-aligned, header included (PrimeVue headers are flex, text-align alone
+   leaves the title on the left). The table class is there to outrank PrimeVue's own td rule. */
+:is(.p-datatable, .p-treetable) :is(td, th).col-end {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.col-end .p-datatable-column-header-content,
+.col-end .p-treetable-column-header-content {
+  justify-content: flex-end;
+}
+/* Dates, names: one line, as wide as needed. */
+.col-fit {
+  white-space: nowrap;
+}
+/* The one column that takes what is left, cut with an ellipsis: one row = one line. */
+:is(.p-datatable, .p-treetable) td.col-fill {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------- dockview ---------- */
 .dockview-theme-dark {
   --dv-group-view-background-color: var(--scope-bg);

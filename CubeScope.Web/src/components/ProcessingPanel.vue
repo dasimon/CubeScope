@@ -257,7 +257,7 @@ function lastProcessedOf(r: Row): string | null | undefined {
       size="small"
       class="processing-table"
     >
-      <Column field="name" :header="t('processing.name')" expander style="min-width: 18rem">
+      <Column field="name" :header="t('processing.name')" expander class="col-fit" style="min-width: 18rem">
         <template #body="{ node }">
           <span
             :class="{ folder: node.data.kind === 'folder', processable: !!node.data.target }"
@@ -289,7 +289,7 @@ function lastProcessedOf(r: Row): string | null | undefined {
               :value="t('processing.stale')"
               severity="warn"
             />
-            <Tag v-else-if="node.data.state" :value="stateLabel(node.data.state)" severity="success" />
+            <span v-else-if="node.data.state && !node.data.staleCount && !node.data.unprocessedCount" class="state-ok">{{ stateLabel(node.data.state) }}</span>
             <Tag
               v-if="node.data.unprocessedCount"
               :value="t('processing.unprocessedCount', { n: node.data.unprocessedCount })"
@@ -303,14 +303,14 @@ function lastProcessedOf(r: Row): string | null | undefined {
           </span>
         </template>
       </Column>
-      <Column :header="t('processing.lastProcessed')" style="min-width: 9rem">
+      <Column :header="t('processing.lastProcessed')" class="col-fit" style="min-width: 9rem">
         <template #body="{ node }">
           <span v-if="node.data.kind !== 'folder'" :title="lastProcessedTitle(node.data)">
             {{ ago(lastProcessedOf(node.data)) }}
           </span>
         </template>
       </Column>
-      <Column :header="t('processing.freshness')" style="min-width: 16rem">
+      <Column :header="t('processing.freshness')" class="col-fit">
         <template #body="{ node }">
           <span v-if="node.data.oldestUtc" class="num">
             {{ dateTime(node.data.oldestUtc) }} → {{ dateTime(node.data.newestUtc) }}
@@ -320,7 +320,7 @@ function lastProcessedOf(r: Row): string | null | undefined {
       <Column :header="t('processing.storage')">
         <template #body="{ node }">{{ node.data.storage ?? '' }}</template>
       </Column>
-      <Column :header="t('processing.size')" class="col-num">
+      <Column :header="t('processing.size')" class="col-end">
         <template #body="{ node }">
           <span v-if="node.data.size != null" class="num">{{ bytes(node.data.size) }}</span>
         </template>
@@ -349,7 +349,7 @@ function lastProcessedOf(r: Row): string | null | undefined {
         <Column :header="t('process.logEnv')">
           <template #body="{ data }">
             <Tag :value="data.isProduction ? t('process.production') : t('process.development')"
-              :severity="data.isProduction ? 'danger' : 'success'" />
+              :severity="data.isProduction ? 'warn' : 'success'" />
           </template>
         </Column>
         <Column :header="t('process.logResult')">
@@ -401,10 +401,6 @@ function lastProcessedOf(r: Row): string | null | undefined {
 :deep(.threshold-input) {
   width: 4.5rem;
 }
-:deep(.col-num) {
-  text-align: right;
-  white-space: nowrap;
-}
 .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -432,7 +428,10 @@ function lastProcessedOf(r: Row): string | null | undefined {
 .state-cell {
   display: inline-flex;
   gap: 0.3rem;
-  flex-wrap: wrap;
+}
+/* The normal case says so quietly: on 170 rows, only what needs attention is coloured. */
+.state-ok {
+  color: var(--p-text-muted-color);
 }
 .slice {
   font-family: var(--font-mono, monospace);

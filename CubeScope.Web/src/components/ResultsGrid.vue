@@ -20,6 +20,10 @@ const { t } = useI18n()
 // (set by CellSetMapper): the SSAS server returned an <Error><Description>.
 const ERROR_SUFFIX = '__err'
 
+// Must equal the real row height (enforced by the CSS below): the virtual scroller places
+// rows by multiplying it, a few pixels off drift over a long result.
+const ROW_HEIGHT = 29
+
 function cellError(row: Record<string, unknown>, field: string): string | null {
   const message = row[field + ERROR_SUFFIX]
   return typeof message === 'string' && message.length > 0 ? message : null
@@ -42,7 +46,7 @@ async function showCellError(message: string) {
     :value="rows"
     scrollable
     scroll-height="flex"
-    :virtual-scroller-options="{ itemSize: 33 }"
+    :virtual-scroller-options="{ itemSize: ROW_HEIGHT }"
     show-gridlines
     size="small"
     class="results-grid"
@@ -52,7 +56,7 @@ async function showCellError(message: string) {
       :key="col.field"
       :field="col.field"
       :header="col.header"
-      :class="col.isRowHeader ? 'col-row-header' : 'col-value'"
+      :class="col.isRowHeader ? 'col-row-header' : 'col-end'"
     >
       <template #body="{ data }">
         <button
@@ -75,11 +79,26 @@ async function showCellError(message: string) {
   height: 100%;
   font-variant-numeric: tabular-nums;
 }
-:deep(.col-value) {
-  text-align: right;
+/* Columns as wide as their content: on a wide window, a stretched table puts a number
+   half a screen away from its label. */
+.results-grid :deep(.p-datatable-table) {
+  width: auto;
+  min-width: 0;
+}
+.results-grid :deep(.p-datatable-tbody > tr) {
+  height: 29px;
+}
+.results-grid :deep(.p-datatable-tbody > tr > td) {
+  height: 29px;
+  padding-top: 0;
+  padding-bottom: 0;
+  white-space: nowrap;
+}
+.results-grid :deep(.col-end) {
+  min-width: 7rem;
 }
 :deep(.col-row-header) {
-  font-weight: 600;
+  font-weight: 560;
   white-space: nowrap;
 }
 .cell-error {

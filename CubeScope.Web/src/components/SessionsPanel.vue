@@ -173,18 +173,18 @@ onBeforeUnmount(() => window.clearInterval(timer))
       class="sessions-table"
       :row-class="(s: SsasSessionInfo) => (s.isMine ? 'row-mine' : '')"
     >
-      <Column field="spid" :header="t('sessions.spid')" class="col-num" />
-      <Column :header="t('sessions.user')">
+      <Column field="spid" :header="t('sessions.spid')" class="col-end" />
+      <Column :header="t('sessions.user')" class="col-fit">
         <template #body="{ data }">
           {{ data.user }}
           <span v-if="data.isMine" class="tag-mine">{{ t('sessions.mine') }}</span>
         </template>
       </Column>
       <Column field="database" :header="t('sessions.database')" />
-      <Column :header="t('sessions.cpu')" class="col-num">
+      <Column :header="t('sessions.cpu')" class="col-end">
         <template #body="{ data }">{{ duration(data.cpuMs) }}</template>
       </Column>
-      <Column :header="t('sessions.idle')" class="col-num">
+      <Column :header="t('sessions.idle')" class="col-end">
         <template #body="{ data }">{{ duration(data.idleMs) }}</template>
       </Column>
       <Column :header="t('sessions.command')">
@@ -194,7 +194,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
           </span>
         </template>
       </Column>
-      <Column class="col-action">
+      <Column class="col-action" frozen align-frozen="right">
         <template #body="{ data }">
           <Button
             icon="pi pi-times-circle"
@@ -301,24 +301,20 @@ onBeforeUnmount(() => window.clearInterval(timer))
   flex: 1;
   font-variant-numeric: tabular-nums;
 }
-:deep(.col-num) {
-  text-align: right;
-  white-space: nowrap;
-}
 :deep(.col-action) {
   width: 3rem;
   text-align: center;
 }
 :deep(.row-mine) {
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  background: color-mix(in srgb, var(--p-primary-color) 12%, var(--scope-bg));
 }
 .tag-mine {
   margin-left: 0.4rem;
   font-size: 0.7rem;
   padding: 0.05rem 0.35rem;
   border-radius: 0.25rem;
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
+  background: var(--scope-face-glow);
+  color: var(--scope-face-top);
 }
 /* No CSS truncation: the text forces the table width, which brings up the horizontal
    scrollbar. The preview is bounded in JS so that the scrollbar stays usable. */

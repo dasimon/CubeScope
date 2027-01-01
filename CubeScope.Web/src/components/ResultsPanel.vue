@@ -178,7 +178,7 @@ function closeTab(e: MouseEvent, id: number) {
 }
 .results-tab-close:hover,
 .results-tab-close:focus-visible {
-  color: var(--p-red-500, #ef4444);
+  color: var(--p-red-400);
 }
 .results-grid-wrapper {
   flex: 1;

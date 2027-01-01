@@ -1121,7 +1121,7 @@ onBeforeUnmount(() => {
   min-width: 260px;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--p-surface-700);
+  border-right: 1px solid var(--scope-line);
   overflow: hidden;
 }
 .script-bar {
@@ -1247,7 +1247,7 @@ onBeforeUnmount(() => {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--p-text-muted-color);
-  border-bottom: 1px solid var(--p-surface-700);
+  border-bottom: 1px solid var(--scope-line);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1257,7 +1257,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 0.15rem;
   padding: 0.25rem 0.4rem;
-  border-bottom: 1px solid var(--p-surface-700);
+  border-bottom: 1px solid var(--scope-line);
 }
 .project-drive-btn {
   padding: 0.15rem 0.5rem;
@@ -1268,7 +1268,7 @@ onBeforeUnmount(() => {
 }
 .script-explain-bar {
   padding: 0.3rem 0.6rem;
-  border-top: 1px solid var(--p-surface-700);
+  border-top: 1px solid var(--scope-line);
 }
 .explain-loading {
   display: flex;
@@ -1292,10 +1292,10 @@ onBeforeUnmount(() => {
   font-size: 0.85rem;
 }
 .explain-result :deep(code) {
-  font-family: Consolas, monospace;
+  font-family: var(--font-mono);
 }
 .script-deps {
-  border-top: 1px solid var(--p-surface-700);
+  border-top: 1px solid var(--scope-line);
   max-height: 45%;
   overflow: auto;
   padding-bottom: 0.5rem;
@@ -1322,7 +1322,7 @@ onBeforeUnmount(() => {
   margin: 0.15rem 0.2rem 0 0;
 }
 .script-calcprops {
-  border-top: 1px solid var(--p-surface-700);
+  border-top: 1px solid var(--scope-line);
   padding-bottom: 0.5rem;
 }
 .calcprops-form {
@@ -1416,8 +1416,8 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .deploy-log-forced {
-  background: var(--p-orange-900, #7c2d12);
-  color: var(--p-orange-100, #ffedd5);
+  background: var(--scope-prod-dim);
+  color: var(--scope-prod);
   border-radius: 3px;
   padding: 0.05rem 0.35rem;
   font-size: 0.72rem;

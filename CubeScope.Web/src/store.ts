@@ -534,7 +534,7 @@ export const actions = {
     try {
       const result = await api.query(mdx, abort.signal)
       const id = ++resultSeq
-      const label = `#${id} · ${result.cellCount} ${t('history.cells')} · ${result.durationMs} ${t('history.ms')}`
+      const label = `#${id} · ${t('status.cells', { n: result.cellCount })} · ${result.durationMs} ${t('history.ms')}`
       store.results.unshift({ id, label, result, mdx, kind: 'query' })
       if (store.results.length > MAX_RESULT_TABS) store.results.length = MAX_RESULT_TABS
       store.activeResultId = id
@@ -574,7 +574,7 @@ export const actions = {
     try {
       const result = await api.drillthrough(mdx, maxRows, abort.signal)
       const id = ++resultSeq
-      const label = `⤵ ${t('results.drillthrough')} · ${result.rows.length} ${t('results.rows')} · ${result.durationMs} ${t('history.ms')}`
+      const label = `⤵ ${t('results.drillthrough')} · ${t('results.rows', { n: result.rows.length })} · ${result.durationMs} ${t('history.ms')}`
       store.results.unshift({ id, label, result, mdx, kind: 'drillthrough' })
       if (store.results.length > MAX_RESULT_TABS) store.results.length = MAX_RESULT_TABS
       store.activeResultId = id

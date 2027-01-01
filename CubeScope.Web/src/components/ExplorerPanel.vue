@@ -9,7 +9,7 @@ import Select from 'primevue/select'
 import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
 import type { TreeNode } from 'primevue/treenode'
-import { api, type MemberNode } from '../api'
+import { api, type MeasureMeta, type MemberNode } from '../api'
 import { actions, store } from '../store'
 import { ITEM_MIME, type DragItem } from '../builder'
 
@@ -23,6 +23,9 @@ const toast = useToast()
 const loaded = ref(new Map<string, { nodes: MemberNode[]; hasMore: boolean }>())
 const pending = ref(new Set<string>())
 const failed = ref(new Set<string>())
+// Open branches, and their state before a filter opened others (see onFilter).
+const expandedKeys = ref<Record<string, boolean>>({})
+let beforeFilter: Record<string, boolean> | null = null
 
 // Expanded members belong to the cube they were read from: forget them when the server,
 // catalog or cube changes (same unique names can exist on the other side).
@@ -32,6 +35,8 @@ watch(
     loaded.value = new Map()
     pending.value = new Set()
     failed.value = new Set()
+    expandedKeys.value = {}
+    beforeFilter = null
   },
 )
 
@@ -106,35 +111,70 @@ async function onNodeExpand(node: TreeNode): Promise<void> {
   }
 }
 
-const nodes = computed<TreeNode[]>(() => {
-  const meta = store.cubeMeta
-  if (!meta) return []
+interface Folder {
+  path: string
+  folders: Map<string, Folder>
+  measures: MeasureMeta[]
+}
 
-  const measureChildren: TreeNode[] = meta.measureFolders.map((f) => ({
-    key: `f:${f.folder}`,
-    label: f.folder === '' ? t('explorer.root') : f.folder,
-    icon: 'pi pi-folder',
-    selectable: false,
-    children: f.measures.map((m) => ({
-      key: m.uniqueName,
+/** A display folder is a path: `\\` nests, `;` lists several folders for one measure (SSAS
+ *  convention, same as SSMS and Excel). Empty segments (`A\\B`) are typing slips: skipped. */
+function folderTree(list: { folder: string; measures: MeasureMeta[] }[]): Folder {
+  const root: Folder = { path: '', folders: new Map(), measures: [] }
+  for (const f of list)
+    for (const path of f.folder.split(';')) {
+      let at = root
+      for (const name of path.split('\\').map((s) => s.trim()).filter(Boolean)) {
+        let next = at.folders.get(name)
+        if (!next) at.folders.set(name, (next = { path: `${at.path}\\${name}`, folders: new Map(), measures: [] }))
+        at = next
+      }
+      at.measures.push(...f.measures)
+    }
+  return root
+}
+
+/** Folders first, then the measures placed directly here. */
+function folderNodes(folder: Folder): { nodes: TreeNode[]; count: number } {
+  let count = folder.measures.length
+  const nodes: TreeNode[] = []
+  for (const [name, sub] of [...folder.folders].sort(([a], [b]) => a.localeCompare(b))) {
+    const inner = folderNodes(sub)
+    count += inner.count
+    nodes.push({
+      key: `f:${sub.path}`,
+      label: name,
+      icon: 'pi pi-folder',
+      count: inner.count,
+      selectable: false,
+      children: inner.nodes,
+    })
+  }
+  for (const m of folder.measures)
+    nodes.push({
+      // The path is part of the key: a measure listed in two folders gives two nodes.
+      key: `${folder.path}:${m.uniqueName}`,
       label: m.name,
       icon: 'pi pi-calculator',
       data: m.uniqueName,
       title: m.description || undefined,
       dragItem: { kind: 'measure', uniqueName: m.uniqueName, hierarchyUniqueName: '[Measures]', caption: m.name } satisfies DragItem,
       leaf: true,
-    })),
-  }))
-  // Root folder only → lift its measures directly under "Measures"
+    })
+  return { nodes, count }
+}
+
+const nodes = computed<TreeNode[]>(() => {
+  const meta = store.cubeMeta
+  if (!meta) return []
+
   const measuresNode: TreeNode = {
     key: 'measures',
-    label: t('explorer.measures', { n: meta.measureFolders.reduce((n, f) => n + f.measures.length, 0) }),
+    label: t('explorer.measures'),
     icon: 'pi pi-calculator',
+    count: meta.measureFolders.reduce((n, f) => n + f.measures.length, 0),
     selectable: false,
-    children:
-      measureChildren.length === 1 && meta.measureFolders[0].folder === ''
-        ? measureChildren[0].children
-        : measureChildren,
+    children: folderNodes(folderTree(meta.measureFolders)).nodes,
   }
 
   const dimensionNodes: TreeNode[] = meta.dimensions.map((d) => ({
@@ -177,9 +217,41 @@ const nodes = computed<TreeNode[]>(() => {
 
   return [
     measuresNode,
-    { key: 'dimensions', label: t('explorer.dimensions', { n: dimensionNodes.length }), icon: 'pi pi-database', selectable: false, children: dimensionNodes },
+    { key: 'dimensions', label: t('explorer.dimensions'), icon: 'pi pi-database', count: dimensionNodes.length, selectable: false, children: dimensionNodes },
   ]
 })
+
+// --- Filter: PrimeVue hides what does not match but leaves the branches closed, so a match
+// three folders deep stays invisible. Open the branches leading to a match while filtering,
+// then give back the tree as it was. ---
+// Past this many matches (one or two letters), opening everything helps nobody.
+const MAX_REVEALED = 300
+
+function fold(s: string): string {
+  return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
+function onFilter(e: { value: string }) {
+  const wanted = fold((e.value ?? '').trim())
+  if (!wanted) {
+    if (beforeFilter) expandedKeys.value = beforeFilter
+    beforeFilter = null
+    return
+  }
+  beforeFilter ??= expandedKeys.value
+  const open: Record<string, boolean> = {}
+  let matches = 0
+  const visit = (node: TreeNode): boolean => {
+    let inside = false
+    for (const child of node.children ?? []) if (visit(child)) inside = true
+    if (inside) open[node.key as string] = true
+    const self = fold(node.label ?? '').includes(wanted)
+    if (self) matches++
+    return self || inside
+  }
+  nodes.value.forEach(visit)
+  expandedKeys.value = matches <= MAX_REVEALED ? open : beforeFilter
+}
 
 function onNodeDblClick(node: TreeNode) {
   if (typeof node.data === 'string') actions.requestInsert(node.data)
@@ -226,7 +298,12 @@ function onDragStart(e: DragEvent, node: TreeNode) {
         @click="store.cube && onSelectCube(store.cube, true)"
       />
     </div>
+    <p v-if="!store.cubeMeta" class="explorer-empty">
+      {{ store.metaLoading ? t('explorer.loading') : t('explorer.notConnected') }}
+    </p>
     <Tree
+      v-else
+      v-model:expanded-keys="expandedKeys"
       :value="nodes"
       :filter="true"
       filter-mode="lenient"
@@ -234,6 +311,7 @@ function onDragStart(e: DragEvent, node: TreeNode) {
       class="explorer-tree"
       :pt="{ nodeLabel: { style: 'user-select: none' } }"
       @node-expand="onNodeExpand"
+      @filter="onFilter"
     >
       <template #default="{ node }">
         <span
@@ -243,11 +321,11 @@ function onDragStart(e: DragEvent, node: TreeNode) {
           @dragstart="onDragStart($event, node)"
           @dragend.stop
         >
-          {{ node.label }}
+          {{ node.label }}<span v-if="node.count != null" class="node-count">{{ node.count }}</span>
         </span>
       </template>
     </Tree>
-    <div class="explorer-hint">{{ t('explorer.dblclick') }}</div>
+    <div v-if="store.cubeMeta" class="explorer-hint">{{ t('explorer.dblclick') }}</div>
   </div>
 </template>
 
@@ -278,10 +356,22 @@ function onDragStart(e: DragEvent, node: TreeNode) {
   overflow: auto;
   font-size: 0.88rem;
 }
+.explorer-empty {
+  flex: 1;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  color: var(--p-text-muted-color);
+}
+.node-count {
+  margin-left: 0.45rem;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  color: var(--scope-text-3);
+}
 .explorer-hint {
   padding: 0.25rem 0.5rem;
   font-size: 0.75rem;
   color: var(--p-text-muted-color);
-  border-top: 1px solid var(--p-surface-700);
+  border-top: 1px solid var(--scope-line);
 }
 </style>

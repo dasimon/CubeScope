@@ -18,12 +18,12 @@ onMounted(() => {
 
 const p = computed(() => store.profile)
 
-// Relative FE/SE widths for the bar
+// FE/SE shares, in the legend
 const sePct = computed(() => {
   const t = p.value?.totalMs ?? 0
   return t > 0 ? Math.round(((p.value?.storageEngineMs ?? 0) / t) * 100) : 0
 })
-const fePct = computed(() => 100 - sePct.value)
+const fePct = computed(() => (p.value?.totalMs ? 100 - sePct.value : 0))
 
 // --- History & comparison ---
 function loadHistory(): void {
@@ -35,7 +35,7 @@ function localTime(utc: string): string {
 }
 
 function shortMdx(mdx: string): string {
-  return mdx.replace(/\s+/g, ' ').trim().slice(0, 80)
+  return mdx.replace(/\s+/g, ' ').trim().slice(0, 400)
 }
 
 const pickA = ref<number | null>(null)
@@ -92,8 +92,12 @@ const compareRows = computed<CompareRow[]>(() => {
       <div class="prof-summary">
         <div class="prof-total">{{ t('profiler.total') }} <strong>{{ p.totalMs }} ms</strong></div>
         <div class="prof-bar" :title="t('profiler.barTitle', { fe: p.formulaEngineMs, se: p.storageEngineMs })">
-          <div class="prof-fe" :style="{ width: fePct + '%' }">FE {{ p.formulaEngineMs }} ms</div>
-          <div class="prof-se" :style="{ width: sePct + '%' }">SE {{ p.storageEngineMs }} ms</div>
+          <div v-if="p.formulaEngineMs > 0" class="prof-fe" :style="{ flexGrow: p.formulaEngineMs }" />
+          <div v-if="p.storageEngineMs > 0" class="prof-se" :style="{ flexGrow: p.storageEngineMs }" />
+        </div>
+        <div class="prof-legend">
+          <span><i class="prof-key prof-fe" />Formula Engine <strong>{{ p.formulaEngineMs }} ms</strong> {{ fePct }} %</span>
+          <span><i class="prof-key prof-se" />Storage Engine <strong>{{ p.storageEngineMs }} ms</strong> {{ sePct }} %</span>
         </div>
         <div class="prof-counters">
           <span>{{ t('profiler.subcubes', { n: p.subcubeCount }) }}</span>
@@ -106,7 +110,7 @@ const compareRows = computed<CompareRow[]>(() => {
       <div v-if="p.subcubes.length" class="prof-subcubes">
         <div class="prof-subcubes-title">{{ t('profiler.subcubesTitle') }}</div>
         <DataTable :value="p.subcubes" scrollable scroll-height="flex" size="small" class="prof-table">
-          <Column field="durationMs" :header="t('history.ms')" class="prof-dur" style="width: 5rem" />
+          <Column field="durationMs" :header="t('history.ms')" class="col-end prof-dur" style="width: 5rem" />
           <Column field="text" :header="t('profiler.grid')">
             <template #body="{ data }">
               <span class="prof-subcube-text" :title="data.text">{{ data.text }}</span>
@@ -149,13 +153,13 @@ const compareRows = computed<CompareRow[]>(() => {
               <input v-model="pickB" type="radio" name="prof-pick-b" :value="data.id" />
             </template>
           </Column>
-          <Column :header="t('history.executed')">
+          <Column :header="t('history.executed')" class="col-fit">
             <template #body="{ data }">{{ localTime(data.executedUtc) }}</template>
           </Column>
-          <Column field="totalMs" :header="t('profiler.col.total')" class="prof-dur" style="width: 5rem" />
-          <Column field="formulaEngineMs" :header="t('profiler.col.feShort')" class="prof-dur" style="width: 5rem" />
-          <Column field="storageEngineMs" :header="t('profiler.col.seShort')" class="prof-dur" style="width: 5rem" />
-          <Column header="MDX">
+          <Column field="totalMs" :header="t('profiler.col.total')" class="col-end prof-dur" style="width: 5rem" />
+          <Column field="formulaEngineMs" :header="t('profiler.col.feShort')" class="col-end prof-dur" style="width: 5rem" />
+          <Column field="storageEngineMs" :header="t('profiler.col.seShort')" class="col-end prof-dur" style="width: 5rem" />
+          <Column header="MDX" class="col-fill">
             <template #body="{ data }">
               <span class="prof-subcube-text" :title="data.mdx">{{ shortMdx(data.mdx) }}</span>
             </template>
@@ -208,29 +212,40 @@ const compareRows = computed<CompareRow[]>(() => {
 }
 .prof-bar {
   display: flex;
-  height: 26px;
-  border-radius: 5px;
+  gap: 2px;
+  height: 12px;
+  border-radius: 3px;
   overflow: hidden;
-  font-size: 0.78rem;
-  font-weight: 600;
+  background: var(--scope-bg-3);
 }
+.prof-bar > div {
+  flex: 0 1 0;
+  min-width: 3px;
+}
+/* Two faces of the cube: amber stays free for what is late or in production. */
 .prof-fe {
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color, #000);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2rem;
-  white-space: nowrap;
+  background: var(--scope-face-top);
 }
 .prof-se {
-  background: var(--p-orange-500, #f97316);
-  color: #000;
+  background: var(--scope-face-right);
+}
+.prof-legend {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2rem;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 0.45rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-text-muted-color);
+}
+.prof-legend strong {
+  color: var(--p-text-color);
+}
+.prof-key {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 0.4rem;
+  border-radius: 2px;
 }
 .prof-counters {
   display: flex;
@@ -249,7 +264,7 @@ const compareRows = computed<CompareRow[]>(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-top: 1px solid var(--p-surface-700);
+  border-top: 1px solid var(--scope-line);
 }
 .prof-subcubes-title {
   padding: 0.4rem 0.9rem;
@@ -261,11 +276,10 @@ const compareRows = computed<CompareRow[]>(() => {
   font-variant-numeric: tabular-nums;
 }
 :deep(.prof-dur) {
-  text-align: right;
   font-weight: 600;
 }
 .prof-subcube-text {
-  font-family: Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.78rem;
 }
 .prof-nosub {
@@ -282,7 +296,7 @@ const compareRows = computed<CompareRow[]>(() => {
 }
 .prof-history {
   flex: 0 0 auto;
-  border-top: 1px solid var(--p-surface-700);
+  border-top: 1px solid var(--scope-line);
   padding: 0.6rem 0.9rem;
 }
 .prof-history-header {
@@ -311,18 +325,18 @@ const compareRows = computed<CompareRow[]>(() => {
 .prof-compare-table td {
   text-align: right;
   padding: 0.25rem 0.5rem;
-  border-bottom: 1px solid var(--p-surface-700);
+  border-bottom: 1px solid var(--scope-line);
 }
 .prof-compare-table th:first-child,
 .prof-compare-table td:first-child {
   text-align: left;
 }
 .prof-delta-better {
-  color: var(--p-green-500, #22c55e);
+  color: var(--p-green-400);
   font-weight: 600;
 }
 .prof-delta-worse {
-  color: var(--p-red-500, #ef4444);
+  color: var(--p-red-400);
   font-weight: 600;
 }
 .prof-delta-neutral {
