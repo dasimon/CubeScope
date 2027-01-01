@@ -1,4 +1,4 @@
-// Slimmed-down Monaco entry point — reproduces editor.main.js from monaco-editor 0.56
+// Slimmed-down Monaco entry point — reproduces editor.main.js from monaco-editor 0.58
 // WITHOUT the 81 built-in languages or the 4 worker-based features (css/html/json/ts):
 // CubeScope only edits MDX (a custom language). List generated from
 // esm/vs/editor/editor.main.js — to be resynchronized on every monaco version upgrade.
@@ -72,6 +72,7 @@ import 'monaco-editor/editor/contrib/find/browser/findController'
 import 'monaco-editor/editor/contrib/gotoSymbol/browser/goToCommands'
 import 'monaco-editor/editor/contrib/gotoError/browser/markerSelectionStatus'
 import 'monaco-editor/editor/contrib/semanticTokens/browser/documentSemanticTokens'
+import 'monaco-editor/editor/contrib/structuralDiff/common/structuralDiff.contribution'
 import 'monaco-editor/editor/contrib/suggest/browser/suggestController'
 import 'monaco-editor/editor/common/standaloneStrings'
 // XML only (XMLA console): registration here, the grammar itself is loaded on demand.
