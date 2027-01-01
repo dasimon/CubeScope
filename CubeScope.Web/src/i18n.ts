@@ -20,6 +20,8 @@ export const i18n = createI18n({
   locale: initial(),
   fallbackLocale: 'fr',
   globalInjection: true,
+  // French: 0 and 1 are singular (the default rule puts 0 in the plural, as in English).
+  pluralRules: { fr: (n: number) => (n < 2 ? 0 : 1) },
   messages: { fr, en },
 })
 

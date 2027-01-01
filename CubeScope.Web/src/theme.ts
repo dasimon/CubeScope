@@ -159,6 +159,7 @@ export const ScopePreset = definePreset(Aura, {
               color: '{surface.100}',
               hoverColor: '{surface.0}',
               activeColor: '{surface.0}',
+              focusRing: { color: '{primary.400}' },
             },
           },
           text: {

@@ -223,7 +223,7 @@ function close() {
       <Button
         :label="preview?.isProduction ? t('process.runProd') : t('process.run')"
         icon="pi pi-play"
-        :severity="preview?.isProduction ? 'danger' : undefined"
+        :severity="preview?.isProduction ? 'warn' : undefined"
         :loading="running"
         :disabled="!canRun"
         @click="run"
@@ -249,7 +249,7 @@ function close() {
   font-weight: 600;
 }
 .process-server.prod {
-  color: var(--p-red-400);
+  color: var(--scope-prod);
 }
 .process-server.dev {
   color: var(--p-green-400);

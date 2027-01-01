@@ -9,7 +9,7 @@ import Message from 'primevue/message'
 import Button from 'primevue/button'
 import { actions, store } from '../store'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 onMounted(() => void actions.loadStatsStatus())
 </script>
 
@@ -24,9 +24,11 @@ onMounted(() => void actions.loadStatsStatus())
         {{ t('stats.header', { ms: store.statsQueryDurationMs }) }}
       </div>
       <DataTable :value="store.stats" scrollable scroll-height="flex" size="small" class="stats-table">
-        <Column field="category" :header="t('stats.category')" />
+        <Column field="category" :header="t('stats.category')" class="col-fit stats-category" />
         <Column field="counter" :header="t('stats.counter')" />
-        <Column field="delta" :header="t('stats.delta')" class="stats-delta" />
+        <Column field="delta" :header="t('stats.delta')" class="col-end stats-delta">
+          <template #body="{ data }">{{ data.delta.toLocaleString(locale) }}</template>
+        </Column>
       </DataTable>
     </template>
     <div v-else class="stats-empty">
@@ -55,8 +57,17 @@ onMounted(() => void actions.loadStatsStatus())
   flex: 1;
   font-variant-numeric: tabular-nums;
 }
+.stats-table :deep(.p-datatable-table) {
+  max-width: 100%;
+  align-self: flex-start; /* the scroll container is a flex column: it stretches */
+  width: auto;
+  min-width: 0;
+}
+:deep(td.stats-category) {
+  color: var(--p-text-muted-color);
+}
 :deep(.stats-delta) {
-  text-align: right;
+  min-width: 8rem;
   font-weight: 600;
 }
 .stats-empty {

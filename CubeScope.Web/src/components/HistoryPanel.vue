@@ -40,7 +40,7 @@ async function copyMdx(entry: HistoryEntry) {
 }
 
 function shortMdx(mdx: string): string {
-  return mdx.replace(/\s+/g, ' ').trim().slice(0, 120)
+  return mdx.replace(/\s+/g, ' ').trim().slice(0, 400)
 }
 
 function localTime(utc: string): string {
@@ -71,18 +71,18 @@ function localTime(utc: string): string {
           />
         </template>
       </Column>
-      <Column :header="t('history.executed')">
+      <Column :header="t('history.executed')" class="col-fit">
         <template #body="{ data }">{{ localTime(data.executedUtc) }}</template>
       </Column>
-      <Column field="catalog" :header="t('history.catalog')" />
-      <Column header="MDX">
+      <Column field="catalog" :header="t('history.catalog')" class="col-fit" />
+      <Column header="MDX" class="col-fill">
         <template #body="{ data }">
           <span class="history-mdx" :title="data.mdx">{{ shortMdx(data.mdx) }}</span>
         </template>
       </Column>
-      <Column field="durationMs" :header="t('history.ms')" style="text-align: right" />
-      <Column field="cellCount" :header="t('history.cells')" style="text-align: right" />
-      <Column header="" style="width: 5rem">
+      <Column field="durationMs" :header="t('history.ms')" class="col-end" />
+      <Column field="cellCount" :header="t('history.cells')" class="col-end" />
+      <Column header="" class="col-fit">
         <template #body="{ data }">
           <Button
             icon="pi pi-pencil"

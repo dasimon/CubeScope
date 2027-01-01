@@ -10,7 +10,8 @@ import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
-import { actions, store } from '../store'
+import { actions, isDevServer as isDev, store } from '../store'
+import ScopeMark from './ScopeMark.vue'
 import { setLocale, type Locale } from '../i18n'
 
 const { t, locale } = useI18n()
@@ -83,6 +84,16 @@ async function chooseCatalog() {
   }
 }
 
+// A server alone repeats one already listed with its catalog: keep the useful entry.
+const recents = computed(() =>
+  store.recent
+    .filter((r) => r.catalog || !store.recent.some((o) => o.catalog && o.server.toLowerCase() === r.server.toLowerCase()))
+    .slice(0, 5),
+)
+function isPicked(r: { server: string; catalog: string | null }): boolean {
+  return r.server === server.value.trim() && r.catalog === catalog.value
+}
+
 function pickRecent(r: { server: string; catalog: string | null }) {
   server.value = r.server
   catalog.value = r.catalog
@@ -93,22 +104,48 @@ function pickRecent(r: { server: string; catalog: string | null }) {
   <Dialog
     v-model:visible="store.showConnect"
     modal
-    :header="t('connect.title')"
     :closable="store.connected"
     :style="{ width: '32rem' }"
   >
-    <div class="connect-form">
-      <div class="connect-lang">
-        <Button
-          v-for="l in LANGS"
-          :key="l.value"
-          :label="l.label"
-          :severity="locale === l.value ? 'primary' : 'secondary'"
-          size="small"
-          text
-          @click="setLocale(l.value)"
-        />
+    <template #header>
+      <div class="connect-header">
+        <span class="p-dialog-title">{{ t('connect.title') }}</span>
+        <span class="connect-lang">
+          <button
+            v-for="l in LANGS"
+            :key="l.value"
+            type="button"
+            :class="{ on: locale === l.value }"
+            :aria-pressed="locale === l.value"
+            @click="setLocale(l.value)"
+          >
+            {{ l.label }}
+          </button>
+        </span>
       </div>
+    </template>
+    <div class="connect-form">
+      <div v-if="recents.length" class="connect-recent">
+        <span class="connect-recent-label">{{ t('connect.recent') }}</span>
+        <button
+          v-for="r in recents"
+          :key="r.server + '|' + (r.catalog ?? '')"
+          type="button"
+          class="recent"
+          :class="{ on: isPicked(r) }"
+          :aria-pressed="isPicked(r)"
+          :disabled="store.connecting"
+          @click="pickRecent(r)"
+        >
+          <ScopeMark :state="isDev(r.server) ? 'cube' : 'prod'" :size="16" />
+          <span class="recent-server">{{ r.server }}</span>
+          <span class="recent-catalog">{{ r.catalog }}</span>
+          <span class="recent-env" :class="isDev(r.server) ? 'dev' : 'prod'">{{
+            isDev(r.server) ? t('toolbar.envDev') : t('toolbar.envProd')
+          }}</span>
+        </button>
+      </div>
+
       <label>
         {{ t('connect.server') }}
         <InputText
@@ -123,18 +160,6 @@ function pickRecent(r: { server: string; catalog: string | null }) {
       <div class="connect-dev">
         <Checkbox v-model="isDevServer" input-id="devServer" binary :disabled="!server.trim()" />
         <label for="devServer">{{ t('connect.devServer') }}</label>
-      </div>
-
-      <div v-if="store.recent.length" class="connect-recent">
-        <span class="connect-recent-label">{{ t('connect.recent') }}</span>
-        <Button
-          v-for="r in store.recent.slice(0, 5)"
-          :key="r.server + '|' + (r.catalog ?? '')"
-          :label="r.catalog ? `${r.server} · ${r.catalog}` : r.server"
-          link
-          size="small"
-          @click="pickRecent(r)"
-        />
       </div>
 
       <Message v-if="store.connectError" severity="error">{{ store.connectError }}</Message>
@@ -191,19 +216,73 @@ function pickRecent(r: { server: string; catalog: string | null }) {
 }
 .connect-recent {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.1rem;
-  font-size: 0.85rem;
+  flex-direction: column;
+  gap: 1px;
 }
 .connect-recent-label {
-  color: var(--p-text-muted-color);
-  margin-right: 0.3rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+}
+.recent {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--scope-text);
+  cursor: pointer;
+}
+.recent:hover {
+  background: var(--scope-bg-3);
+}
+.recent.on {
+  background: var(--scope-bg-3);
+  border-color: var(--scope-line-2);
+}
+.recent-server {
+  font-weight: 560;
+}
+.recent-catalog {
+  flex: 1;
+  color: var(--scope-text-2);
+}
+.recent-env {
+  font-size: 11px;
+  font-weight: 600;
+}
+.recent-env.dev {
+  color: var(--scope-face-top);
+}
+.recent-env.prod {
+  color: var(--scope-prod);
+}
+.connect-header {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 .connect-lang {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.25rem;
-  margin-bottom: -0.4rem;
+  display: inline-flex;
+  gap: 2px;
+}
+.connect-lang button {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--scope-text-2);
+  cursor: pointer;
+}
+.connect-lang button:hover,
+.connect-lang button.on {
+  background: var(--scope-bg-3);
+  color: var(--scope-text);
 }
 </style>

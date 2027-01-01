@@ -451,6 +451,7 @@ function remove(zone: Zone, index: number) {
   background: var(--scope-bg-1);
   border-radius: 6px;
   padding: 0.3rem;
+  flex: none; /* a short window scrolls the zones, it does not crush them */
   min-height: 3.2rem;
 }
 .zone.over {

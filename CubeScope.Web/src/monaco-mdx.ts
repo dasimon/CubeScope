@@ -204,7 +204,37 @@ monaco.editor.defineTheme('cubescope-dark', {
     { token: 'identifier.bracket', foreground: '4EC9B0' }, // [Dim].[Hier] in aqua green
     { token: 'support.function', foreground: 'DCDCAA' }, // MDX functions in pale yellow
   ],
-  colors: {},
+  // Same ink as the rest of the window (style.css, --scope-*): the theme API takes hex only.
+  colors: {
+    'editor.background': '#0e1517',
+    'editor.foreground': '#e4ecee',
+    'editorGutter.background': '#0e1517',
+    'editorLineNumber.foreground': '#647a80',
+    'editorLineNumber.activeForeground': '#9db0b5',
+    'editor.lineHighlightBackground': '#131c1f',
+    'editor.lineHighlightBorder': '#00000000',
+    'editorCursor.foreground': '#34d399',
+    'editor.selectionBackground': '#34d39938',
+    'editor.inactiveSelectionBackground': '#34d3991f',
+    'editorIndentGuide.background1': '#243237',
+    'editorIndentGuide.activeBackground1': '#34454b',
+    'editorOverviewRuler.border': '#00000000',
+    'editorWidget.background': '#1a2529',
+    'editorWidget.border': '#34454b',
+    'editorHoverWidget.background': '#1a2529',
+    'editorHoverWidget.border': '#34454b',
+    'editorSuggestWidget.background': '#1a2529',
+    'editorSuggestWidget.border': '#34454b',
+    'editorSuggestWidget.selectedBackground': '#243237',
+    'editorSuggestWidget.highlightForeground': '#34d399',
+    'input.background': '#0e1517',
+    'input.border': '#34454b',
+    'focusBorder': '#047857',
+    'menu.background': '#1a2529',
+    'menu.selectionBackground': '#243237',
+    'diffEditor.insertedTextBackground': '#34d3992e',
+    'diffEditor.removedTextBackground': '#f2766b2e',
+  },
 })
 
 export { monaco }

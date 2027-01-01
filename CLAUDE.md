@@ -327,6 +327,16 @@ is enough), Extended Events viewer (perfmon first), cross impact analysis
 - dockview-vue: `DockviewVue` is **multi-root** (portals) → the parent's scoped CSS
   does not reach it (silent zero height). Wrap it in a sized div
   and pass it `style="width:100%;height:100%"`.
+- dockview 8 puts its theme class on an **inner** element, `dockview-theme-abyss` by default: a
+  theme class on `<DockviewVue>` itself compiles, but the inner one wins and the `--dv-*`
+  overrides of `style.css` never show (navy panels, purplish tab bars — shipped that way from
+  v0.18.0 to v0.21.0). Pass `:theme="themeDark"`. Monaco has the same trap in its own way: an
+  empty `colors: {}` inherits the neutral grey of `vs-dark`; the Scope inks are in `monaco-mdx.ts`.
+- `ResultsGrid`: the virtual scroller's `itemSize` must equal the real row height (29 px, forced in
+  the CSS). PrimeVue's own `td` rule outranks a single class: the shared column classes
+  (`col-end`, `col-fill`, in `style.css`) carry the table class for that reason.
+- Countable strings: `'{n} cube | {n} cubes'`, never `cube(s)`; vue-i18n picks the form from the
+  numeric `{n}` by itself, and French counts 0 as singular (`pluralRules` in `i18n.ts`).
 - Slimmed-down Monaco: `src/monaco-core.ts` reproduces `editor.main.js` WITHOUT the
   81 languages or the 4 worker-based features (dist 26 MB → 6 MB). The import list
   must be **resynced on every monaco version bump** (generated from

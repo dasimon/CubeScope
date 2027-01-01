@@ -93,6 +93,7 @@ const runningLabel = computed(() => {
         :label="t('ai.generate')"
         icon="pi pi-sparkles"
         size="small"
+        severity="secondary"
         :disabled="store.aiRunning || store.aiConfigured === false || !store.cube || !question.trim()"
         @click="actions.generateMdx(question)"
       />
@@ -205,6 +206,10 @@ const runningLabel = computed(() => {
 }
 .ai-nl-input {
   flex: 1;
+  min-width: 0;
+}
+.ai-nl .p-button {
+  flex: none;
 }
 .ai-toolbar {
   display: flex;
@@ -225,7 +230,7 @@ const runningLabel = computed(() => {
   gap: 0.3rem;
   margin: 0 0.5rem 0.4rem;
   padding: 0.5rem 0.6rem;
-  border-left: 2px solid var(--p-primary-color);
+  border-radius: 4px;
   background: var(--p-content-hover-background);
   font-size: 0.85rem;
 }
@@ -279,7 +284,7 @@ const runningLabel = computed(() => {
   font-size: 0.85rem;
 }
 .ai-result :deep(code) {
-  font-family: Consolas, monospace;
+  font-family: var(--font-mono);
 }
 .ai-result :deep(h1),
 .ai-result :deep(h2),

@@ -177,15 +177,13 @@ function preview(script: string): string {
         :label="t('xmla.run')"
         icon="pi pi-play"
         size="small"
-        :severity="production ? 'danger' : undefined"
+        :severity="production ? 'warn' : undefined"
         :loading="running"
         :disabled="!canRun"
         :title="t('xmla.runHint')"
         @click="run"
       />
-      <span v-if="store.connected" class="xmla-server" :class="production ? 'prod' : 'dev'">
-        {{ store.server }} · {{ production ? t('process.production') : t('process.development') }}
-      </span>
+      <span v-if="store.connected && !production" class="xmla-server" :title="store.server">{{ t('process.development') }}</span>
       <template v-if="production">
         <label class="xmla-confirm">
           {{ t('xmla.typeServer') }}
@@ -240,7 +238,7 @@ function preview(script: string): string {
         <Column :header="t('process.logEnv')">
           <template #body="{ data }">
             <Tag :value="data.isProduction ? t('process.production') : t('process.development')"
-              :severity="data.isProduction ? 'danger' : 'success'" />
+              :severity="data.isProduction ? 'warn' : 'success'" />
           </template>
         </Column>
         <Column :header="t('xmla.script')">
@@ -281,11 +279,6 @@ function preview(script: string): string {
 .xmla-server {
   font-size: 0.8rem;
   font-weight: 600;
-}
-.xmla-server.prod {
-  color: var(--p-red-400);
-}
-.xmla-server.dev {
   color: var(--p-green-400);
 }
 .xmla-confirm {
@@ -293,16 +286,16 @@ function preview(script: string): string {
   align-items: center;
   gap: 0.4rem;
   font-size: 0.8rem;
-  color: var(--p-red-400);
+  color: var(--scope-prod);
 }
 .xmla-spacer {
   flex: 1;
 }
 .xmla-snippets {
-  width: 12rem;
+  width: 10rem;
 }
 .xmla-name {
-  width: 10rem;
+  width: 9rem;
 }
 .xmla-editor {
   flex: 1 1 55%;
@@ -316,7 +309,7 @@ function preview(script: string): string {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  border-top: 1px solid var(--p-surface-700);
+  border-top: 1px solid var(--scope-line);
 }
 .xmla-grid {
   flex: 1;

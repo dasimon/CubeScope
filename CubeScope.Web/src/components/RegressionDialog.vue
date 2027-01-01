@@ -114,6 +114,7 @@ function firstLine(mdx: string) {
         :label="t('regression.saveCase')"
         icon="pi pi-plus"
         size="small"
+        severity="secondary"
         :disabled="!baseline || !newName.trim()"
         @click="saveCase"
       />
@@ -167,7 +168,7 @@ function firstLine(mdx: string) {
     </ul>
 
     <template #footer>
-      <Button :label="t('common.cancel')" severity="secondary" text @click="visible = false" />
+      <Button :label="t('common.close')" severity="secondary" text @click="visible = false" />
     </template>
   </Dialog>
 </template>
@@ -229,7 +230,7 @@ function firstLine(mdx: string) {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  border-top: 1px solid var(--p-surface-700);
+  border-top: 1px solid var(--scope-line);
   padding-top: 0.75rem;
 }
 .reg-summary {
@@ -251,7 +252,7 @@ function firstLine(mdx: string) {
   background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
 }
 .reg-result.ko {
-  background: color-mix(in srgb, #f87171 16%, transparent);
+  background: var(--scope-danger-dim);
 }
 .reg-result-head {
   display: flex;
